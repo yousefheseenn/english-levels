@@ -476,7 +476,7 @@ function homeView(){
 }
 function levelView(n){
   const L=lv(n), its=levelItems(n), allUnits=L.units.every((_,u)=>unitPass(n,u));
-  return hdr(true)+`<button class="back" data-act="home">← رجوع</button>
+  return hdr(true)+`<button class="back" data-act="home">رجوع →</button>
   <div class="card"><span class="pill">مستوى ${n}</span><h2 style="margin:8px 0 4px;font-size:20px">${L.name}</h2>
   <p class="muted" style="margin:0 0 12px">${L.sub}</p>
   <div class="bar"><i style="width:${Math.round(seenCount(its)/its.length*100)}%"></i></div>
@@ -492,7 +492,7 @@ function levelView(n){
 }
 function unitView(n,u){
   const U=lv(n).units[u], its=unitItems(n,u), p=unitPass(n,u);
-  return hdr(true)+`<button class="back" data-act="level:${n}">← رجوع</button>
+  return hdr(true)+`<button class="back" data-act="level:${n}">رجوع →</button>
   <div class="card"><span class="pill">مستوى ${n} · وحدة ${u+1}</span><h2 style="margin:8px 0 12px;font-size:20px">${U.name}</h2>
   <div class="bar"><i style="width:${Math.round(seenCount(its)/its.length*100)}%"></i></div>
   <p class="muted" style="margin:8px 0 0">${seenCount(its)} من ${its.length} كلمة</p></div>
@@ -504,11 +504,12 @@ function unitView(n,u){
 }
 function learnView(){
   const its=learn.its, i=learn.i, x=its[i];
-  return hdr(true)+`<button class="back" data-act="unit:${learn.n}-${learn.u}">← خروج</button>
+  return hdr(true)+`<button class="back" data-act="unit:${learn.n}-${learn.u}">خروج →</button>
   <div class="dots">${its.map((_,j)=>`<i class="${j<i?'on':''}"></i>`).join('')}</div>
   <div class="card learn">
     <div class="en">${esc(x.en)}</div><div class="ar">${esc(x.ar)}</div>
     <button class="speak" data-act="say">🔊 اسمع النطق</button>
+    <button class="speak" data-act="mic" style="margin-right:6px">🎤 انطقها</button>
     <div class="ex">${esc(x.ex)}</div><div class="exar">${esc(x.exAr)}</div>
   </div>
   <div style="margin-top:14px"><button class="btn btn-primary" data-act="lnext">${i+1<its.length?'الكلمة اللي بعدها':'يلا نتدرب'}</button></div>
@@ -538,7 +539,7 @@ function drillView(){
     <input class="inp" id="inp" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="…">
     <div style="margin-top:12px"><button class="btn btn-primary" data-act="submit">تحقق</button></div>`;
   }
-  return hdr(true)+`<button class="back" data-act="quit">← خروج</button>${prog}
+  return hdr(true)+`<button class="back" data-act="quit">خروج →</button>${prog}
   <div class="card q">${body}</div><div class="fb" id="fb"></div>
   <div id="after" class="hidden" style="margin-top:12px"><button class="btn btn-primary" data-act="next">كمّل</button></div>`;
 }
@@ -598,12 +599,24 @@ function render(){
   if(view.name==='drill'&&ses&&ses.queue[ses.i]&&ses.queue[ses.i].type==='listen')setTimeout(()=>say(ses.queue[ses.i].x.en),350);
   const inp=$('#inp');if(inp){inp.focus();inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();answer(inp.value)}})}
 }
+function listenWord(word){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('المتصفح مش بيدعم النطق — اسمع و كرر بصوت عالي');return}
+  try{const r=new SR();r.lang='en-US';r.interimResults=false;r.maxAlternatives=3;
+    toast('اتكلم دلوقتي…');
+    r.onresult=e=>{const said=[...e.results[0]].map(x=>x.transcript).join(' ');
+      if(norm(said).indexOf(norm(word))>=0||norm(word).indexOf(norm(said))>=0)toast('نطقك صح ✓');
+      else toast('قربت — الصح: '+word)};
+    r.onerror=()=>toast('مش سامع، جرب تاني');
+    r.start()}catch(e){toast('مش قادر أفتح المايك')}
+}
 /* أحداث */
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act],[data-ans]');if(!el)return;
   if(el.dataset.ans!==undefined){answer(el.dataset.ans);return}
   const a=el.dataset.act, p=a.split(':');
   if(a==='home'){view={name:'home'};render()}
+  else if(a==='mic'){const w=learn?learn.its[learn.i].en:(ses&&ses.queue[ses.i]?ses.queue[ses.i].x.en:'');listenWord(w)}
   else if(a==='say'){const q=ses&&ses.queue[ses.i];if(q)say(q.x.en);else if(learn)say(learn.its[learn.i].en)}
   else if(a==='lnext'){if(learn.i+1<learn.its.length){learn.i++;render()}else startLesson(learn.n,learn.u)}
   else if(a==='submit'){const i=$('#inp');if(i)answer(i.value)}
