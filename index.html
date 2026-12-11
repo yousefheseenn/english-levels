@@ -560,6 +560,7 @@ function resultView(){
     <button class="btn btn-primary" data-act="home">رجوع للرئيسية</button></div>`;
 }
 function answer(userText){
+  if(ses.locked)return; ses.locked=true;
   const q=ses.queue[ses.i], x=q.x, fb=$('#fb');
   const ok=q.type==='mc'?userText===x.ar:norm(userText)===norm(x.en);
   ses.res[ses.i]=ok;
@@ -568,12 +569,12 @@ function answer(userText){
   else{ses.no++;s.no++;s.seen=1;s.b=0;s.due=Date.now()+10*60000;ses.wrong.push(x)}
   save();touchDay();
   if(q.type==='mc'){document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.dataset.ans===x.ar)b.classList.add('ok');else if(b.dataset.ans===userText)b.classList.add('no')})}
-  else{const i=$('#inp');if(i)i.disabled=true}
+  else{const i=$('#inp');if(i)i.disabled=true;const sb=document.querySelector('[data-act=submit]');if(sb)sb.disabled=true}
   fb.className='fb show '+(ok?'good':'bad');
   fb.innerHTML=ok?'صح ✓':`غلط — الصح: <span class="ans">${esc(x.en)}</span><span class="muted">${esc(x.ar)}</span>`;
   say(x.en,.95);$('#after').classList.remove('hidden');
 }
-function nextQ(){ses.i++;view={name:ses.i>=ses.queue.length?'result':'drill'};render()}
+function nextQ(){ses.i++;ses.locked=false;view={name:ses.i>=ses.queue.length?'result':'drill'};render()}
 
 /* جلسات */
 const startLesson=(n,u)=>start(drillsFor(unitItems(n,u)),{kind:'unit',n,u});
