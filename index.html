@@ -583,7 +583,11 @@ function startReview(){const d=dueList();if(!d.length)return toast('مفيش ح�
   start(shuffle(d).slice(0,15).map(x=>Math.random()<.5?mc(x):{x,type:'type'}),{kind:'review'})}
 function startDaily(){
   const d=shuffle(dueList()).slice(0,10), nn=newList(8);
-  if(!d.length&&!nn.length)return toast('خلصت كل الكلمات المتاحة');
+  if(!d.length&&!nn.length){
+    const weak=shuffle(allItems().filter(x=>st(x.k).seen&&st(x.k).b<4&&levelOpen(x.l)&&unitOpen(x.l,x.u))).slice(0,10);
+    if(!weak.length){toast('خلصت المتاح — اعمل اختبار الوحدة اللي بعدها');return}
+    return start(weak.map(x=>Math.random()<.5?mc(x):{x,type:'type'}),{kind:'review'});
+  }
   const q=[];d.forEach(x=>q.push(Math.random()<.5?mc(x):{x,type:'type'}));
   nn.forEach((x,i)=>{q.push(mc(x));if(i<6)q.push({x,type:'type'})});
   start(q,{kind:'session',newCount:nn.length});
