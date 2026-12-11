@@ -991,7 +991,9 @@ const unitOpen=(l,u)=>levelOpen(l)&&(u===0||unitPass(l,u-1));
 const dueList=()=>{const n=Date.now();return allItems().filter(x=>{const s=st(x.k);return s.seen&&s.due<=n})};
 function newList(n){let o=[];LEVELS.forEach(L=>{if(!levelOpen(L.n))return;L.units.forEach((_,u)=>{if(!unitOpen(L.n,u))return;unitItems(L.n,u).forEach(x=>{if(!st(x.k).seen)o.push(x)})})});return o.slice(0,n)}
 const learned=()=>allItems().filter(x=>st(x.k).seen&&st(x.k).b>=1).length;
-function mastery(){const s=allItems().filter(x=>st(x.k).b>0);if(!s.length)return 0;return Math.round(s.reduce((a,x)=>a+st(x.k).b,0)/(s.length*5)*100)}
+function mastery(){const s=allItems().filter(x=>st(x.k).seen);if(!s.length)return 0;return Math.round(s.reduce((a,x)=>a+st(x.k).b,0)/(s.length*5)*100)}
+const seenAll=()=>allItems().filter(x=>st(x.k).seen).length;
+function accuracy(){const s=allItems().filter(x=>st(x.k).seen);let ok=0,no=0;s.forEach(x=>{const t=st(x.k);ok+=t.ok||0;no+=t.no||0});return{ok,no,total:ok+no,pct:(ok+no)?Math.round(ok/(ok+no)*100):0}}
 function curLevel(){for(const L of LEVELS){if(!levelPass(L.n))return L.n}return LEVELS.length}
 function touchDay(){const t=tkey();S.days[t]=(S.days[t]||0)+1;if(S.last!==t){const y=tkey(new Date(Date.now()-DAY));S.streak=(S.last===y?S.streak:0)+1;S.last=t}save()}
 
@@ -1011,7 +1013,7 @@ function start(queue,opt){ses=Object.assign({queue,i:0,ok:0,no:0,wrong:[],res:[]
 function hdr(back){return `<div class="top"><div class="brand"><div class="logo">En</div><div><h1>إنجليزي بسرعة</h1><span>مستويات · تدريب · نتيجة</span></div></div>
 <div style="display:flex;gap:6px">${back?'<button class="iconbtn" data-act="home">⌂</button>':''}<div class="iconbtn" title="أيام متواصلة">🔥${S.streak||0}</div></div></div>`}
 function homeView(){
-  const due=dueList().length, cl=curLevel(), L=lv(cl), done=learned(), tot=allItems().length;
+  const due=dueList().length, cl=curLevel(), L=lv(cl), met=seenAll(), tot=allItems().length, acc=accuracy();
   return hdr(false)+`
   <div class="card hero"><div class="glow"></div>
     <span class="pill">${levelPass(cl)?'خلصت كل المستويات 🎉':'مستواك الحالي · '+L.name}</span>
@@ -1019,12 +1021,16 @@ function homeView(){
     <p>${due?'المراجعة هي اللي بتثبت الكلام في دماغك. ١٠ دقايق و خلاص.':'جلسة واحدة = ٨ كلمات جديدة + تدريب. النتيجة بتبان من أول يوم.'}</p>
     <button class="btn btn-primary" data-act="${due?'review':'session'}">${due?'ابدأ المراجعة ('+due+')':'ابدأ جلسة النهاردة'}</button>
     <div class="stats">
-      <div class="stat"><b class="g">${done}</b><span>كلمة اتعلمتها</span></div>
-      <div class="stat"><b class="c">${mastery()}%</b><span>نسبة الإتقان</span></div>
+      <div class="stat"><b class="g">${met}</b><span>كلمة اتقابلت</span></div>
+      <div class="stat"><b class="c">${mastery()}%</b><span>إتقان (من ${met} كلمة)</span></div>
       <div class="stat"><b class="y">${S.streak||0}</b><span>يوم متواصل</span></div>
     </div>
+    <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--tx2)">
+      <span>مراجعة: <b style="color:var(--tx)">${acc.ok} من ${acc.total} صح</b>${acc.total?' ('+acc.pct+'%)':''}</span>
+      <span class="muted">الكلمات الغلط محسوبة</span>
+    </div>
   </div>
-  <div class="sec-title"><b>المستويات</b><span class="muted">${done} / ${tot} كلمة</span></div>
+  <div class="sec-title"><b>المستويات</b><span class="muted">${met} / ${tot} كلمة</span></div>
   ${LEVELS.map(l=>{const open=levelOpen(l.n), its=levelItems(l.n), sc=seenCount(its);
     return `<div class="row ${open?'':'locked'}" ${open?'data-act="level:'+l.n+'"':''}>
       <div class="n">${levelPass(l.n)?'✓':l.n}</div>
